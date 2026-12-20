@@ -1,0 +1,1030 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}</style>
+<title>Farm2Door</title>
+<meta name="claude:search" content="Farm2Door is a small online market. People sign in, farmers list vegetables and rice they want to sell by the kilo, and customers browse and order straight from them with pay on delivery. It has Buy, Sell and My orders sections. Similar to a farmers market or grocery marketplace app. Green, clean and mobile friendly.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: a market-stall board. Login splits copy and sign-in card; the app is a header with three tabs,
+   Buy is a grid of produce cards, Sell is a form beside the seller's listings and incoming orders. */
+:root{
+  --bg:#f1f5ec; --surface:#ffffff; --surface2:#e7eee0; --ink:#14231a; --muted:#587060; --line:#d3dfca;
+  --accent:#1b6a3a; --accent-ink:#ffffff; --accent-soft:#d9ecdd;
+  --veg-bg:#d7ecd5; --veg-fg:#1d5b30; --rice-bg:#f6e6b4; --rice-fg:#7a5600;
+  --warn-bg:#fbefc7; --warn-fg:#7a5600; --ok-bg:#d9ecdd; --ok-fg:#1b5a31; --bad-bg:#f8dcd6; --bad-fg:#8e2a1a; --neutral-bg:#e4e9df; --neutral-fg:#44574b;
+  --shadow:0 1px 2px rgba(20,35,26,.06),0 6px 18px rgba(20,35,26,.05);
+  --display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1811; --surface:#16241b; --surface2:#1d3024; --ink:#e7f0e3; --muted:#9bb0a0; --line:#2b3f31;
+    --accent:#5cc183; --accent-ink:#08150d; --accent-soft:#1f3a29;
+    --veg-bg:#1f3d29; --veg-fg:#8fd6a8; --rice-bg:#3d3314; --rice-fg:#e8c872;
+    --warn-bg:#3d3314; --warn-fg:#e8c872; --ok-bg:#1f3a29; --ok-fg:#8fd6a8; --bad-bg:#46221b; --bad-fg:#f2a595; --neutral-bg:#243428; --neutral-fg:#b3c5b8;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1811; --surface:#16241b; --surface2:#1d3024; --ink:#e7f0e3; --muted:#9bb0a0; --line:#2b3f31;
+  --accent:#5cc183; --accent-ink:#08150d; --accent-soft:#1f3a29;
+  --veg-bg:#1f3d29; --veg-fg:#8fd6a8; --rice-bg:#3d3314; --rice-fg:#e8c872;
+  --warn-bg:#3d3314; --warn-fg:#e8c872; --ok-bg:#1f3a29; --ok-fg:#8fd6a8; --bad-bg:#46221b; --bad-fg:#f2a595; --neutral-bg:#243428; --neutral-fg:#b3c5b8;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink); font-family:var(--body); font-size:15px; line-height:1.5;
+  padding-block:0 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:1080px;margin:0 auto;min-width:0}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.muted{color:var(--muted)}
+.eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+.num{font-variant-numeric:tabular-nums}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 18px;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.5;cursor:not-allowed;filter:none}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--surface2)}
+.btn.warn{background:transparent;color:var(--bad-fg);border-color:var(--bad-fg)}
+.btn.sm{min-height:34px;padding:4px 12px;font-size:13px;border-radius:8px}
+.btn.big{min-height:50px;font-size:16px;width:100%}
+.readonly [data-write]{opacity:.45;pointer-events:none}
+
+/* forms */
+label{display:block;font-weight:700;font-size:13px;margin-bottom:6px}
+.field{margin-bottom:14px;min-width:0}
+input[type=text],input[type=number],input[type=tel],select,textarea{width:100%;min-height:42px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);}
+textarea{resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{color:var(--bad-fg);font-size:13px;margin:0 0 10px}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+
+/* login + setup */
+.login{display:grid;grid-template-columns:1.15fr .85fr;gap:40px;align-items:center;min-height:min(680px,100svh);padding-block:48px}
+.login h1{font-size:clamp(2.6rem,8vw,4.6rem);margin:10px 0 14px}
+.lead{font-size:18px;max-width:34ch;color:var(--muted)}
+.facts{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.facts li{padding:6px 12px;border-radius:999px;background:var(--surface2);font-weight:500;font-size:14px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px;box-shadow:var(--shadow);min-width:0}
+.panel h2{font-size:1.5rem;margin-bottom:8px}
+.panel > p + *{margin-top:18px}
+#setup{max-width:520px;margin:0 auto;padding-block:48px}
+#setup .panel h2{margin-bottom:6px}
+
+/* app header */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:18px 14px}
+.brand{font-family:var(--display);font-weight:700;font-size:1.5rem;letter-spacing:-.02em;margin-right:auto}
+.brand span{color:var(--accent)}
+.who{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;margin-left:auto}
+.who b{font-weight:700}
+.profile-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 12px 4px 6px;border-radius:999px}
+.profile-icon{width:24px;height:24px;border-radius:999px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.profile-icon svg{width:15px;height:15px;display:block}
+.theme-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px}
+.theme-btn svg{width:15px;height:15px;display:block}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:22px;overflow-x:auto}
+.tab{appearance:none;background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent)}
+.badge{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:12px;line-height:20px;text-align:center}
+.banner{padding:10px 14px;border-radius:10px;background:var(--warn-bg);color:var(--warn-fg);margin-bottom:16px;font-size:14px}
+
+/* buy */
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px;align-items:center}
+.tools .search{flex:1 1 220px;min-width:0}
+.tools select{width:auto;min-width:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;min-width:0;box-shadow:var(--shadow)}
+.card.sold{opacity:.65}
+.pic{position:relative;height:156px;display:grid;place-items:center;overflow:hidden}
+.pic.vegetable{background:var(--veg-bg);color:var(--veg-fg)}
+.pic.rice{background:var(--rice-bg);color:var(--rice-fg)}
+.pic .art{display:block;height:136px;width:auto;max-width:100%}
+.pic .photo,.thumb .photo{width:100%;height:100%;object-fit:cover;display:block}
+.pic .kind{position:absolute;left:10px;top:10px;background:rgba(14,24,17,.7);color:#fff;padding:3px 9px;border-radius:999px;backdrop-filter:blur(4px)}
+.kind{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.plate{fill:var(--surface);opacity:.7}
+.preview{height:124px;border-radius:12px;margin-bottom:6px}
+.preview .art{height:108px}
+.thumb{width:72px;height:72px;border-radius:10px;flex:none;display:grid;place-items:center;overflow:hidden}
+.thumb.vegetable{background:var(--veg-bg)}
+.thumb.rice{background:var(--rice-bg)}
+.thumb .art{width:100%;height:100%}
+.card-body{padding:14px;display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.card h3{font-size:1.2rem;overflow-wrap:anywhere}
+.price{font-size:14px;color:var(--muted);display:flex;align-items:baseline;gap:6px}
+.price strong{font-family:var(--display);font-size:1.6rem;line-height:1.1;color:var(--accent)}
+.left{font-size:13px;font-weight:700;color:var(--accent)}
+.sold .left{color:var(--bad-fg)}
+.who-line{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.note-text{font-size:13px;overflow-wrap:anywhere}
+.card .btn{margin-top:auto}
+.card-body > .btn,.card-body > .mine{margin-top:12px}
+.mine{font-size:13px;font-weight:700;color:var(--muted)}
+.empty{padding:40px 16px;text-align:center;color:var(--muted);grid-column:1/-1}
+.empty .btn{margin-top:14px}
+
+/* sell vegetable catalog */
+.veg-catalog{margin-bottom:24px}
+.veg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.veg-card{appearance:none;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;cursor:pointer;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.veg-card:hover{border-color:var(--accent)}
+.veg-card.active{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.veg-card .pic{height:96px}
+.veg-card .pic .art{height:82px}
+.veg-card-body{padding:8px 10px 10px;display:flex;flex-direction:column;gap:2px}
+.veg-card-name{font-family:var(--display);font-weight:700;font-size:.95rem;line-height:1.2}
+.veg-card-price{font-size:13px;color:var(--muted)}
+.veg-card-price strong{color:var(--accent);font-family:var(--display);font-size:1rem}
+
+/* sell + orders */
+.cols{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:24px;min-width:0}
+.sect-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+.sect-h h2{font-size:1.25rem}
+.radios{display:flex;gap:8px}
+.radios label{margin:0;flex:1}
+.radios input{position:absolute;opacity:0;pointer-events:none}
+.radios span{display:block;text-align:center;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:700}
+.radios input:checked + span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.radios input:focus-visible + span{outline:3px solid var(--accent);outline-offset:2px}
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;min-width:0}
+.item .main{flex:1 1 160px;min-width:0}
+.item h3{font-size:1.05rem;overflow-wrap:anywhere}
+.item .meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.item .acts{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
+.pill.placed{background:var(--warn-bg);color:var(--warn-fg)}
+.pill.accepted{background:var(--ok-bg);color:var(--ok-fg)}
+.pill.delivered{background:var(--accent);color:var(--accent-ink)}
+.pill.declined,.pill.cancelled{background:var(--bad-bg);color:var(--bad-fg)}
+.pill.vegetable{background:var(--veg-bg);color:var(--veg-fg)}
+.pill.rice{background:var(--rice-bg);color:var(--rice-fg)}
+.amount{font-weight:700}
+
+/* order sheet */
+.sheet{position:fixed;inset:0;background:rgba(8,16,11,.55);display:flex;align-items:flex-end;justify-content:center;z-index:30;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom,0px))}
+.sheet-card{width:100%;max-width:460px;max-height:100%;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+.sheet-card h2{font-size:1.4rem;margin-bottom:4px}
+.total{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:10px;background:var(--surface2);margin:4px 0 14px}
+.total strong{font-family:var(--display);font-size:1.3rem}
+.btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px,env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:40;max-width:calc(100% - 32px);text-align:center}
+
+@media (max-width:820px){
+  .login{grid-template-columns:1fr;gap:28px;padding-block:32px;min-height:0}
+  .cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:480px){
+  .row2{grid-template-columns:1fr}
+  .who{width:100%}
+}
+@media (prefers-reduced-motion:no-preference){
+  .card{transition:transform .15s ease}
+  .card:hover{transform:translateY(-2px)}
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+
+<!-- Sign in -->
+<section id="login" class="login">
+  <div>
+    <p class="eyebrow">Farm to doorstep</p>
+    <h1>Farm2Door</h1>
+    <p class="lead">Farmers list their vegetables and rice. Customers order straight from them.</p>
+    <ul class="facts"><li>Vegetables</li><li>Rice</li><li>Priced per kg</li><li>Pay on delivery</li></ul>
+  </div>
+  <div class="panel">
+    <h2 id="loginHead">Sign in</h2>
+    <p id="loginText" class="muted">Connecting to the market…</p>
+    <button id="loginBtn" class="btn big" type="button" disabled>Sign in</button>
+    <p id="loginNote" class="note" role="status"></p>
+  </div>
+</section>
+
+<!-- Profile -->
+<section id="setup" hidden>
+  <form id="setupForm" class="panel" novalidate>
+    <h2 id="setupHead">Set up your profile</h2>
+    <p class="muted">Sellers show this to buyers, and buyers share it with the seller they order from.</p>
+    <div class="field"><label for="s-name">Your name or farm name</label><input id="s-name" type="text" maxlength="40" autocomplete="name"></div>
+    <div class="field"><label for="s-phone">Phone number</label><input id="s-phone" type="tel" maxlength="16" autocomplete="tel" inputmode="tel"></div>
+    <div class="field"><label for="s-area">Village or area</label><input id="s-area" type="text" maxlength="40"></div>
+    <p id="s-err" class="err" hidden></p>
+    <div class="btns">
+      <button id="setupCancel" class="btn ghost" type="button" hidden>Cancel</button>
+      <button class="btn" type="submit" data-write>Save profile</button>
+    </div>
+  </form>
+</section>
+
+<!-- App -->
+<section id="app" hidden>
+  <header class="top">
+    <div class="brand">Farm<span>2</span>Door</div>
+    <div class="who"><span>Signed in as <b id="whoName"></b></span>
+      <button id="themeBtn" class="btn ghost sm theme-btn" type="button" data-action="theme" aria-label="Switch theme" title="Toggle dark / light mode"></button>
+      <button class="btn ghost sm" type="button" data-action="logout">Log out</button>
+      <button class="btn ghost sm profile-btn" type="button" data-action="profile" aria-label="Profile" title="Profile">
+        <span class="profile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span>Profile</span>
+      </button>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Sections">
+    <button class="tab" type="button" data-action="tab" data-tab="buy">Buy</button>
+    <button class="tab" type="button" data-action="tab" data-tab="sell">Sell<span id="sellBadge" class="badge" hidden></span></button>
+    <button class="tab" type="button" data-action="tab" data-tab="orders">My orders</button>
+  </nav>
+  <div id="roBanner" class="banner" hidden>You can browse the market but not list or order. Ask the owner to share this page with Contributor access.</div>
+  <div id="netNote" class="banner" hidden>Can't reach the market yet. What you see may be out of date.</div>
+
+  <div id="v-buy">
+    <div class="tools">
+      <input id="q" class="search" type="text" placeholder="Search tomato, basmati, a farmer or village" aria-label="Search produce">
+      <div class="chips" role="group" aria-label="Category">
+        <button class="chip" type="button" data-action="filter" data-v="all">All</button>
+        <button class="chip" type="button" data-action="filter" data-v="vegetable">Vegetables</button>
+        <button class="chip" type="button" data-action="filter" data-v="rice">Rice</button>
+      </div>
+      <select id="sort" aria-label="Sort">
+        <option value="new">Newest</option>
+        <option value="low">Price: low to high</option>
+        <option value="high">Price: high to low</option>
+      </select>
+    </div>
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <div id="v-sell" hidden>
+    <section class="veg-catalog">
+      <div class="sect-h"><h2>All vegetables</h2><span class="muted">Tap any vegetable to fill the listing form</span></div>
+      <div id="vegGrid" class="veg-grid"></div>
+    </section>
+    <div class="cols">
+      <form id="listForm" class="panel" novalidate>
+        <h2 id="listHead">List produce</h2>
+        <p class="muted">Add what you have today. Buyers see it right away.</p>
+        <div id="preview" class="pic preview vegetable" aria-live="polite"></div>
+        <div class="field">
+          <label>Category</label>
+          <div class="radios">
+            <label><input type="radio" name="cat" value="vegetable" checked><span>Vegetable</span></label>
+            <label><input type="radio" name="cat" value="rice"><span>Rice</span></label>
+          </div>
+        </div>
+        <div class="field"><label for="f-name">Name</label><input id="f-name" type="text" maxlength="40" list="nameList" autocomplete="off"><datalist id="nameList"></datalist></div>
+        <div class="row2">
+          <div class="field"><label for="f-price">Price per kg (₹)</label><input id="f-price" type="number" min="1" step="0.5" inputmode="decimal"></div>
+          <div class="field"><label for="f-qty">Stock (kg)</label><input id="f-qty" type="number" min="0.5" step="0.5" inputmode="decimal"></div>
+        </div>
+        <div class="field"><label for="f-note">Note for buyers (optional)</label><input id="f-note" type="text" maxlength="100" placeholder="Picked this morning, grown without pesticides"></div>
+        <p id="f-err" class="err" hidden></p>
+        <div class="btns">
+          <button id="listCancel" class="btn ghost" type="button" hidden>Cancel edit</button>
+          <button id="listSubmit" class="btn" type="submit" data-write>Add listing</button>
+        </div>
+      </form>
+      <div class="stack">
+        <section>
+          <div class="sect-h"><h2>Your listings</h2></div>
+          <div id="myListings" class="list"></div>
+        </section>
+        <section>
+          <div class="sect-h"><h2>Orders for you</h2></div>
+          <div id="incoming" class="list"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="v-orders" hidden>
+    <div class="sect-h"><h2>My orders</h2></div>
+    <div id="myOrders" class="list"></div>
+  </div>
+</section>
+
+</div>
+
+<!-- Order sheet -->
+<div id="sheet" class="sheet" hidden>
+  <form id="orderForm" class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" novalidate>
+    <h2 id="sheetTitle"></h2>
+    <p id="sheetSub" class="muted" style="margin-bottom:16px"></p>
+    <div class="field"><label for="o-qty">Quantity (kg)</label><input id="o-qty" type="number" step="0.5" min="0.5" inputmode="decimal"></div>
+    <div class="field"><label for="o-addr">Delivery address</label><textarea id="o-addr" rows="3" maxlength="240"></textarea></div>
+    <div class="field"><label for="o-note">Note for the seller (optional)</label><input id="o-note" type="text" maxlength="120"></div>
+    <div class="total"><span>Total, pay on delivery</span><strong id="o-total" class="num"></strong></div>
+    <p id="o-err" class="err" hidden></p>
+    <div class="btns">
+      <button type="button" class="btn ghost" data-action="closeSheet">Cancel</button>
+      <button type="submit" class="btn" data-write>Place order</button>
+    </div>
+  </form>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+"use strict";
+
+var $ = function(s){ return document.querySelector(s); };
+var $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function round2(n){ return Math.round(n * 100) / 100; }
+function inr(n){ return "₹" + Number(n).toLocaleString("en-IN", {maximumFractionDigits: 2}); }
+function kg(n){ return Number(n).toLocaleString("en-IN", {maximumFractionDigits: 2}) + " kg"; }
+function when(iso){ try { return new Date(iso).toLocaleString("en-IN", {day:"numeric", month:"short", hour:"numeric", minute:"2-digit"}); } catch(e){ return ""; } }
+function newId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e){ return null; } }
+function session(k, v){ try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch(e){ return null; } }
+
+var CAT = { vegetable: {label: "Vegetable"}, rice: {label: "Rice"} };
+var VEG_CATALOG = [
+  {name: "Tomato", price: 30, qty: 25, seller: "farmer-1", note: "Fresh vine-ripened tomatoes"},
+  {name: "Onion", price: 35, qty: 40, seller: "farmer-1", note: "Dry red onions"},
+  {name: "Potato", price: 28, qty: 50, seller: "farmer-2", note: "Farm-fresh potatoes"},
+  {name: "Brinjal", price: 40, qty: 18, seller: "farmer-2", note: "Tender purple brinjal"},
+  {name: "Okra (Bhindi)", price: 45, qty: 15, seller: "farmer-3", note: "Picked this morning"},
+  {name: "Spinach (Palak)", price: 25, qty: 12, seller: "farmer-3", note: "Clean leafy palak"},
+  {name: "Cauliflower", price: 40, qty: 20, seller: "farmer-1", note: "Tight white florets"},
+  {name: "Cabbage", price: 30, qty: 22, seller: "farmer-2", note: "Crisp green cabbage"},
+  {name: "Carrot", price: 50, qty: 20, seller: "farmer-3", note: "Sweet red carrots"},
+  {name: "Green chilli", price: 60, qty: 10, seller: "farmer-1", note: "Spicy fresh chillies"},
+  {name: "Capsicum", price: 70, qty: 14, seller: "farmer-2", note: "Crunchy green capsicum"},
+  {name: "Cucumber", price: 35, qty: 24, seller: "farmer-3", note: "Cool salad cucumbers"},
+  {name: "Beans", price: 65, qty: 16, seller: "farmer-1", note: "Tender French beans"},
+  {name: "Peas", price: 80, qty: 15, seller: "farmer-2", note: "Sweet green peas"},
+  {name: "Pumpkin", price: 30, qty: 30, seller: "farmer-3", note: "Sweet ripe pumpkin"},
+  {name: "Beetroot", price: 45, qty: 18, seller: "farmer-1", note: "Deep red beetroot"},
+  {name: "Radish", price: 25, qty: 20, seller: "farmer-2", note: "Crisp fresh radish"},
+  {name: "Garlic", price: 140, qty: 12, seller: "farmer-3", note: "Aromatic desi garlic"},
+  {name: "Bottle gourd", price: 30, qty: 22, seller: "farmer-1", note: "Soft tender lauki"},
+  {name: "Drumstick", price: 70, qty: 14, seller: "farmer-2", note: "Fresh moringa pods"}
+];
+var NAMES = {
+  vegetable: VEG_CATALOG.map(function(v){ return v.name; }),
+  rice: ["Sona Masoori","Basmati","Ponni","Jeera Samba","Matta","Idli rice","Brown rice","Red rice"]
+};
+
+/* ---------- Produce illustrations (inline SVG drawn for this page) ---------- */
+function leafArt(r, s, fill, vein){
+  return '<g transform="translate(60 88) rotate(' + r + ') scale(' + s + ')"><path d="M0 0c-16-10-20-34 0-62 20 28 16 52 0 62z" fill="' + fill + '"/><path d="M0 0V-52" stroke="' + vein + '" stroke-width="2"/></g>';
+}
+function podArt(x, y, r, fill){
+  return '<g transform="translate(' + x + ' ' + y + ') rotate(' + r + ')"><path d="M0 0c6 0 9 10 7 28l-7 22-7-22C-9 10-6 0 0 0z" fill="' + fill + '"/><path d="M0 4v38" stroke="#3d7a28" stroke-width="1.5"/><ellipse cx="0" cy="1" rx="5" ry="3" fill="#3d7a28"/></g>';
+}
+function riceArt(heap, grain, long){
+  var pts = [[44,40,-20],[58,34,10],[72,40,25],[50,48,15],[66,47,-15],[38,51,-10],[80,51,20],[58,54,5],[46,55,-25],[72,55,12]];
+  var rx = long ? 5.6 : 3.4, ry = long ? 1.3 : 1.7, g = "";
+  pts.forEach(function(p){ g += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="' + rx + '" ry="' + ry + '" fill="' + grain + '" transform="rotate(' + p[2] + ' ' + p[0] + ' ' + p[1] + ')"/>'; });
+  return '<path d="M24 58c4-24 22-34 36-34s32 10 36 34z" fill="' + heap + '" stroke="#8a7a55" stroke-opacity=".35" stroke-width="1.5"/>' + g +
+    '<path d="M20 58h80c0 22-16 34-40 34S20 80 20 58z" fill="#b8553a"/><path d="M30 66c6 8 16 12 30 12" stroke="#d98064" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>';
+}
+var ART = {
+  "tomato": '<ellipse cx="60" cy="58" rx="31" ry="27" fill="#e03a2f"/><ellipse cx="49" cy="46" rx="9" ry="5" fill="#fff" opacity=".35" transform="rotate(-30 49 46)"/><g fill="#2e8b3a"><ellipse cx="47" cy="34" rx="11" ry="4" transform="rotate(25 47 34)"/><ellipse cx="73" cy="34" rx="11" ry="4" transform="rotate(-25 73 34)"/><ellipse cx="60" cy="32" rx="9" ry="4"/><rect x="58" y="22" width="4" height="10" rx="2"/></g>',
+  "onion": '<path d="M60 22c3 8 6 12 14 17 10 7 12 20 6 30-5 8-14 11-20 11s-15-3-20-11c-6-10-4-23 6-30 8-5 11-9 14-17z" fill="#b5447a"/><path d="M60 24c-6 14-10 30-8 56M60 24c6 14 10 30 8 56M60 24v56" stroke="#e8a3c4" stroke-width="2" fill="none" opacity=".7"/><path d="M60 12v12" stroke="#7a9b3c" stroke-width="3" stroke-linecap="round"/><path d="M52 82q8 6 16 0" stroke="#e8c9a0" stroke-width="3" fill="none"/>',
+  "potato": '<path d="M24 58c0-16 16-28 38-28 24 0 36 12 34 28-2 16-20 26-40 26S24 74 24 58z" fill="#c8964f"/><g fill="#8f6430"><ellipse cx="48" cy="52" rx="2.6" ry="1.8"/><ellipse cx="72" cy="62" rx="2.6" ry="1.8"/><ellipse cx="62" cy="44" rx="2.2" ry="1.5"/><ellipse cx="42" cy="68" rx="2.2" ry="1.5"/><ellipse cx="82" cy="50" rx="2" ry="1.4"/></g><ellipse cx="50" cy="42" rx="12" ry="5" fill="#fff" opacity=".22" transform="rotate(-15 50 42)"/>',
+  "brinjal": '<g transform="rotate(35 60 55)"><ellipse cx="60" cy="58" rx="20" ry="32" fill="#5b2a86"/><ellipse cx="52" cy="52" rx="4" ry="16" fill="#fff" opacity=".2"/><path d="M44 30c4-6 28-6 32 0-4 5-28 5-32 0z" fill="#3f8f45"/><rect x="57" y="18" width="6" height="12" rx="3" fill="#3f8f45"/></g>',
+  "okra": podArt(36, 24, -20, "#6aae45") + podArt(60, 20, 0, "#5a9e3a") + podArt(84, 24, 20, "#6aae45"),
+  "spinach": leafArt(-38, .8, "#2c8a3d", "#1c6a2b") + leafArt(38, .8, "#34964a", "#1c6a2b") + leafArt(-14, 1, "#2f9143", "#1c6a2b") + leafArt(14, 1, "#3aa04f", "#1c6a2b"),
+  "greens": leafArt(-30, .75, "#4aa54a", "#2d7d32") + leafArt(0, .95, "#5db85a", "#2d7d32") + leafArt(30, .75, "#3f9a45", "#2d7d32"),
+  "cauliflower": '<path d="M24 66c10 6 22 20 36 22 14-2 26-16 36-22-6 12-18 22-36 22S30 78 24 66z" fill="#4f9d45"/><path d="M20 62c-4-8 2-16 10-16 2-10 14-14 22-8 6-8 20-6 24 4 10-2 18 6 14 16-2 6-8 8-14 8H34c-8 0-12-2-14-4z" fill="#f4efe3"/><g fill="none" stroke="#d6cbb0" stroke-width="2"><circle cx="40" cy="54" r="8"/><circle cx="58" cy="46" r="9"/><circle cx="78" cy="52" r="9"/><circle cx="64" cy="62" r="8"/><circle cx="46" cy="66" r="6"/></g>',
+  "cabbage": '<circle cx="60" cy="54" r="32" fill="#7fbf5a"/><path d="M60 22c-14 14-14 50 0 64M60 22c14 14 14 50 0 64M60 54v32" stroke="#d8efc4" stroke-width="2.5" fill="none"/><path d="M30 50c10-4 20-2 30 6M90 50c-10-4-20-2-30 6" stroke="#5a9a3c" stroke-width="2.5" fill="none"/>',
+  "carrot": '<g transform="rotate(-35 60 55)"><path d="M48 28c0-4 24-4 24 0l-8 54c-1 6-7 6-8 0z" fill="#f08a1c"/><path d="M50 40h8M64 52h8M52 62h6M62 72h6" stroke="#c46a0c" stroke-width="2" stroke-linecap="round"/><path d="M60 28c-8-8-10-16-4-20 3 4 4 10 4 20zM60 28c0-10 2-18 8-20 4 6 0 14-8 20zM60 28c8-4 16-4 18 0-4 6-12 6-18 0z" fill="#3b9a3f"/></g>',
+  "chilli": '<path d="M30 30c14-6 34 0 46 16 8 10 16 26 22 34-18 0-34-6-46-20-10-12-18-20-24-26z" fill="#2fa043"/><path d="M30 30l-6-8" stroke="#1f7a30" stroke-width="5" stroke-linecap="round"/><path d="M40 34c14 2 28 12 38 26" stroke="#7fd68a" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"/>',
+  "capsicum": '<path d="M32 48c0-16 12-20 20-16 4-4 12-4 16 0 8-4 20 0 20 16 0 22-10 38-28 38S32 70 32 48z" fill="#3ea34a"/><path d="M48 36c-6 10-6 30 0 44M72 36c6 10 6 30 0 44" stroke="#2c7e36" stroke-width="2" fill="none" opacity=".6"/><rect x="56" y="18" width="8" height="14" rx="3" fill="#2c7e36"/><ellipse cx="46" cy="46" rx="5" ry="10" fill="#fff" opacity=".22"/>',
+  "gourd": '<path d="M52 14h16v14c0 8 14 14 14 34 0 16-10 26-22 26s-22-10-22-26c0-20 14-26 14-34z" fill="#a8d38a"/><rect x="57" y="8" width="6" height="8" rx="2" fill="#5f8f3f"/><path d="M48 52c-2 14 0 24 6 30" stroke="#e5f4d6" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/>',
+  "drumstick": '<g fill="none" stroke-linecap="round"><path d="M16 78C40 60 70 40 106 18" stroke="#6b8f3a" stroke-width="7"/><path d="M14 66C44 56 76 40 108 34" stroke="#7aa347" stroke-width="6"/><path d="M20 88C50 78 80 62 106 52" stroke="#5f8433" stroke-width="6"/><path d="M20 76C44 58 72 40 100 22" stroke="#a6c970" stroke-width="1.5" opacity=".7"/></g>',
+  "cucumber": '<g transform="rotate(-25 60 50)"><rect x="16" y="36" width="88" height="28" rx="14" fill="#3f9a45"/><rect x="26" y="41" width="68" height="6" rx="3" fill="#7fd28a" opacity=".5"/><g fill="#2d7a33"><circle cx="38" cy="56" r="1.6"/><circle cx="56" cy="58" r="1.6"/><circle cx="74" cy="56" r="1.6"/><circle cx="90" cy="54" r="1.6"/></g></g>',
+  "beans": '<g fill="none" stroke-linecap="round"><path d="M22 80C34 50 60 26 98 16" stroke="#4d9e3a" stroke-width="7"/><path d="M30 88C44 60 70 40 106 34" stroke="#5aaa42" stroke-width="7"/><path d="M16 62C32 44 56 30 88 26" stroke="#448f33" stroke-width="7"/><path d="M24 78C36 50 62 28 96 19" stroke="#9bdc83" stroke-width="2" opacity=".7"/></g>',
+  "peas": '<path d="M14 54c22-24 70-24 92 0-22 24-70 24-92 0z" fill="#59ab3f"/><g fill="#a6e27a"><circle cx="34" cy="54" r="8.5"/><circle cx="52" cy="54" r="8.5"/><circle cx="70" cy="54" r="8.5"/><circle cx="87" cy="54" r="7.5"/></g><path d="M14 54c22-24 70-24 92 0" stroke="#3f8a2c" stroke-width="3" fill="none"/>',
+  "pumpkin": '<ellipse cx="60" cy="58" rx="38" ry="28" fill="#e9811a"/><ellipse cx="60" cy="58" rx="25" ry="28" fill="#f59a2d"/><ellipse cx="60" cy="58" rx="11" ry="28" fill="#e9811a"/><rect x="56" y="20" width="9" height="14" rx="3" fill="#5a7a2a"/>',
+  "beetroot": '<path d="M60 38c-14-6-18-22-8-30 8 8 10 18 8 30zM60 38c4-12 12-22 22-22 2 10-8 20-22 22z" fill="#3b8f43"/><circle cx="60" cy="60" r="24" fill="#8e1f4a"/><path d="M44 56c10 4 22 4 32 0" stroke="#c4527f" stroke-width="2" fill="none" opacity=".6"/><path d="M60 82v10" stroke="#8e1f4a" stroke-width="3" stroke-linecap="round"/>',
+  "radish": '<path d="M60 36c-10-6-14-18-8-26 6 6 9 14 8 26zM60 36c2-10 8-20 18-22 2 8-6 18-18 22z" fill="#3b8f43"/><circle cx="60" cy="56" r="22" fill="#d8304f"/><path d="M42 66c4 14 12 22 18 26 6-4 14-12 18-26z" fill="#f6e3e6"/>',
+  "garlic": '<path d="M60 24c4 8 8 12 16 18 10 8 12 22 4 32-6 8-14 10-20 10s-14-2-20-10c-8-10-6-24 4-32 8-6 12-10 16-18z" fill="#f3eee2" stroke="#b9a97f" stroke-width="1.5"/><path d="M60 28c-8 14-12 34-8 54M60 28c8 14 12 34 8 54M60 28v54" stroke="#cdbf9f" stroke-width="2" fill="none"/><path d="M60 14v12" stroke="#b9a97f" stroke-width="3" stroke-linecap="round"/>',
+  "rice": riceArt("#fbfaf3", "#e3dcc6", false),
+  "rice-long": riceArt("#f6efd6", "#d9cfa8", true),
+  "rice-brown": riceArt("#c9a173", "#9b7448", false),
+  "rice-red": riceArt("#c9694d", "#8e3f2b", false)
+};
+var MATCH = [
+  [/tomato/, "tomato"], [/onion/, "onion"], [/potato/, "potato"], [/brinjal|eggplant|aubergine|baingan/, "brinjal"],
+  [/okra|bhindi|lady/, "okra"], [/spinach|palak|methi|coriander|mint|greens|leaf/, "spinach"], [/cauliflower|gobi/, "cauliflower"],
+  [/cabbage/, "cabbage"], [/carrot/, "carrot"], [/capsicum|bell pepper/, "capsicum"], [/chilli|chili|mirchi|pepper/, "chilli"],
+  [/gourd|lauki|dudhi|doodhi/, "gourd"], [/drumstick|moringa/, "drumstick"], [/cucumber/, "cucumber"], [/beans/, "beans"],
+  [/peas|matar/, "peas"], [/pumpkin|squash/, "pumpkin"], [/beet/, "beetroot"], [/radish|mooli/, "radish"], [/garlic/, "garlic"]
+];
+function artKey(name, cat){
+  var n = String(name || "").toLowerCase();
+  if (cat === "rice") {
+    if (/basmati/.test(n)) return "rice-long";
+    if (/brown/.test(n)) return "rice-brown";
+    if (/red|matta|rose/.test(n)) return "rice-red";
+    return "rice";
+  }
+  for (var i = 0; i < MATCH.length; i++) if (MATCH[i][0].test(n)) return MATCH[i][1];
+  return "greens";
+}
+var PHOTOS = {
+  "tomato": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Tomato_je.jpg/330px-Tomato_je.jpg",
+  "onion": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Mixed_onions.jpg/330px-Mixed_onions.jpg",
+  "potato": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Patates.jpg/330px-Patates.jpg",
+  "brinjal": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Solanum_melongena_24_08_2012_%281%29.JPG/330px-Solanum_melongena_24_08_2012_%281%29.JPG",
+  "okra": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/95/Hong_Kong_Okra_Aug_25_2012.JPG/330px-Hong_Kong_Okra_Aug_25_2012.JPG",
+  "spinach": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Spinacia_oleracea_Spinazie_bloeiend.jpg/330px-Spinacia_oleracea_Spinazie_bloeiend.jpg",
+  "cauliflower": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Chou-fleur_02.jpg/330px-Chou-fleur_02.jpg",
+  "cabbage": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Cabbage_and_cross_section_on_white.jpg/330px-Cabbage_and_cross_section_on_white.jpg",
+  "carrot": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Vegetable-Carrot-Bundle-wStalks.jpg/330px-Vegetable-Carrot-Bundle-wStalks.jpg",
+  "chilli": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Madame_Jeanette_and_other_chillies.jpg/330px-Madame_Jeanette_and_other_chillies.jpg",
+  "capsicum": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/Green-Yellow-Red-Pepper-2009.jpg/330px-Green-Yellow-Red-Pepper-2009.jpg",
+  "gourd": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Courge_encore_verte.jpg/330px-Courge_encore_verte.jpg",
+  "drumstick": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/DrumstickFlower.jpg/330px-DrumstickFlower.jpg",
+  "cucumber": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/ARS_cucumber.jpg/330px-ARS_cucumber.jpg",
+  "beans": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Heaps_of_beans.jpg/330px-Heaps_of_beans.jpg",
+  "peas": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Doperwt_rijserwt_peulen_Pisum_sativum.jpg/330px-Doperwt_rijserwt_peulen_Pisum_sativum.jpg",
+  "pumpkin": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/FrenchMarketPumpkinsB.jpg/330px-FrenchMarketPumpkinsB.jpg",
+  "beetroot": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Detroitdarkredbeets.png/330px-Detroitdarkredbeets.png",
+  "radish": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Radish_3371103037_4ab07db0bf_o.jpg/330px-Radish_3371103037_4ab07db0bf_o.jpg",
+  "garlic": "https://upload.wikimedia.org/wikipedia/commons/3/39/Allium_sativum_Woodwill_1793.jpg",
+  "rice": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg/330px-20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg",
+  "rice-long": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Khyma_and_Basmati_rice.jpg/330px-Khyma_and_Basmati_rice.jpg",
+  "rice-brown": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Reis_-_Sorte_C_voll.jpg/330px-Reis_-_Sorte_C_voll.jpg",
+  "rice-red": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Rice%2C_red-rice%2C_AIVANAM-like.JPG/330px-Rice%2C_red-rice%2C_AIVANAM-like.JPG"
+};
+function produceSvg(name, cat){
+  return '<svg class="art" viewBox="0 0 120 100" role="img" aria-label="Illustration of ' + esc(name || "produce") + '"><circle class="plate" cx="60" cy="50" r="46"/>' + ART[artKey(name, cat)] + '</svg>';
+}
+function produceArt(name, cat){
+  var key = artKey(name, cat), url = PHOTOS[key];
+  if (!url) return produceSvg(name, cat);
+  return '<img class="photo" src="' + esc(url) + '" alt="' + esc(name || "produce") + '" loading="lazy" referrerpolicy="no-referrer" data-fallback="' + esc(key) + '" onerror="window._imgFallback(this)">';
+}
+window._imgFallback = function(img){
+  var key = img.getAttribute("data-fallback") || "greens";
+  var wrap = document.createElement("span");
+  wrap.innerHTML = '<svg class="art" viewBox="0 0 120 100" role="img" aria-label="' + esc(img.alt || "produce") + '"><circle class="plate" cx="60" cy="50" r="46"/>' + (ART[key] || ART.greens) + '</svg>';
+  img.replaceWith(wrap.firstChild);
+};
+function thumb(name, cat){ return '<div class="thumb ' + esc(cat) + '">' + produceArt(name, cat) + '</div>'; }
+function updatePreview(){
+  var cat = (($("input[name=cat]:checked") || {}).value) || "vegetable";
+  var p = $("#preview");
+  p.className = "pic preview " + cat;
+  p.innerHTML = produceArt($("#f-name").value, cat);
+}
+
+var S = {
+  db: null, uid: null, canWrite: null,
+  people: {}, stalls: {}, orders: {},
+  fresh: { people: false, stalls: false, orders: false },
+  entered: session("mandi-in") === "1",
+  profileOpen: false, setupFilled: false,
+  tab: "buy", filter: "all", q: "", sort: "new",
+  editing: null, target: null, timer: null
+};
+
+/* ---------- helpers on data ---------- */
+function me(){ return S.uid ? S.people[S.uid] : null; }
+function personName(id){ var p = S.people[id]; return p && p.name ? p.name : "A farmer"; }
+function effStatus(o){
+  if (o.cancelled) return "cancelled";
+  var st = S.stalls[o.sellerId];
+  return (st && st.status && st.status[o.id]) || "placed";
+}
+function allOrders(){
+  var out = [];
+  Object.keys(S.orders).forEach(function(b){ (S.orders[b].orders || []).forEach(function(o){ out.push(o); }); });
+  return out;
+}
+function reserved(sellerId, itemId){
+  var t = 0;
+  allOrders().forEach(function(o){
+    if (o.sellerId !== sellerId || o.itemId !== itemId) return;
+    var s = effStatus(o);
+    if (s === "placed" || s === "accepted") t += o.qty;
+  });
+  return round2(t);
+}
+function avail(sellerId, item){ return Math.max(0, round2(item.qty - reserved(sellerId, item.id))); }
+function findItem(sellerId, itemId){
+  var st = S.stalls[sellerId];
+  var list = (st && st.items) || [];
+  for (var i = 0; i < list.length; i++) if (list[i].id === itemId) return list[i];
+  return null;
+}
+
+/* ---------- UI plumbing ---------- */
+var toastTimer = null;
+function toast(msg){
+  var t = $("#toast"); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.hidden = true; }, 3200);
+}
+function showErr(id, msg){ var e = $(id); e.textContent = msg || ""; e.hidden = !msg; }
+
+function route(){
+  var profile = me();
+  var screen = "login";
+  if (S.entered && S.fresh.people) screen = (!profile || S.profileOpen) ? "setup" : "app";
+  $("#login").hidden = screen !== "login";
+  $("#setup").hidden = screen !== "setup";
+  $("#app").hidden = screen !== "app";
+  if (screen === "setup") {
+    if (!S.setupFilled) {
+      S.setupFilled = true;
+      $("#s-name").value = profile ? profile.name || "" : "";
+      $("#s-phone").value = profile ? profile.phone || "" : "";
+      $("#s-area").value = profile ? profile.area || "" : "";
+      $("#setupCancel").hidden = !profile;
+      $("#setupHead").textContent = profile ? "Edit your profile" : "Set up your profile";
+      showErr("#s-err", "");
+    }
+  } else { S.setupFilled = false; }
+  if (screen === "login") renderLogin();
+  if (screen === "app") { $("#whoName").textContent = profile.name; renderApp(); }
+}
+
+function renderLogin(){
+  var btn = $("#loginBtn"), text = $("#loginText"), note = $("#loginNote");
+  var profile = me();
+  if (!S.db || !S.uid) {
+    btn.disabled = true; btn.textContent = "Sign in";
+    text.textContent = "Open this page in Claude while signed in to use the market.";
+    return;
+  }
+  btn.disabled = false;
+  if (S.entered && !S.fresh.people) { text.textContent = "Connecting to the market…"; btn.textContent = "Signing in…"; btn.disabled = true; return; }
+  if (!S.fresh.people) { text.textContent = "Connecting to the market…"; btn.textContent = "Sign in"; btn.disabled = true; return; }
+  if (profile) { text.textContent = "Welcome back, " + profile.name + "."; btn.textContent = "Continue as " + profile.name; }
+  else { text.textContent = "Sign in to Farm2Door, then add your name and phone number to start buying and selling."; btn.textContent = "Sign in"; }
+  note.textContent = S.canWrite === false ? "This page is view-only for you. Ask the owner for Contributor access to list or order." : "";
+}
+
+function renderApp(){
+  $("#roBanner").hidden = S.canWrite !== false;
+  document.body.classList.toggle("readonly", S.canWrite === false);
+  $$(".tab").forEach(function(b){ if (b.dataset.tab === S.tab) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  $("#v-buy").hidden = S.tab !== "buy";
+  $("#v-sell").hidden = S.tab !== "sell";
+  $("#v-orders").hidden = S.tab !== "orders";
+  var newOrders = allOrders().filter(function(o){ return o.sellerId === S.uid && effStatus(o) === "placed"; }).length;
+  var b = $("#sellBadge"); b.textContent = newOrders; b.hidden = !newOrders;
+  $$(".chip").forEach(function(c){ c.setAttribute("aria-pressed", c.dataset.v === S.filter ? "true" : "false"); });
+  if (S.tab === "buy") renderBuy();
+  if (S.tab === "sell") renderSell();
+  if (S.tab === "orders") renderOrders();
+}
+
+/* ---------- Buy ---------- */
+function renderBuy(){
+  var grid = $("#grid");
+  if (!S.fresh.stalls) { grid.innerHTML = '<p class="empty">Loading the market…</p>'; return; }
+  var rows = [];
+  Object.keys(S.stalls).forEach(function(sid){
+    ((S.stalls[sid].items) || []).forEach(function(it){ rows.push({sid: sid, it: it, left: avail(sid, it)}); });
+  });
+  var total = rows.length;
+  if (S.filter !== "all") rows = rows.filter(function(r){ return r.it.category === S.filter; });
+  var q = S.q.trim().toLowerCase();
+  if (q) rows = rows.filter(function(r){
+    var p = S.people[r.sid] || {};
+    return (r.it.name + " " + (p.name || "") + " " + (p.area || "")).toLowerCase().indexOf(q) >= 0;
+  });
+  rows.sort(function(a, b){
+    if (S.sort === "low") return a.it.price - b.it.price;
+    if (S.sort === "high") return b.it.price - a.it.price;
+    return String(b.it.createdAt || "").localeCompare(String(a.it.createdAt || ""));
+  });
+  rows = rows.filter(function(r){ return r.left > 0; }).concat(rows.filter(function(r){ return r.left <= 0; }));
+  if (!rows.length) {
+    grid.innerHTML = total === 0
+      ? '<p class="empty">Nothing is listed yet. Open Sell to list the first vegetables or rice.<br><button class="btn" type="button" data-action="tab" data-tab="sell">Go to Sell</button></p>'
+      : '<p class="empty">Nothing matches that search.</p>';
+    return;
+  }
+  grid.innerHTML = rows.map(function(r){
+    var it = r.it, p = S.people[r.sid] || {}, sold = r.left < 0.5, own = r.sid === S.uid;
+    var action = own ? '<span class="mine">Your listing</span>'
+      : '<button class="btn" type="button" data-write data-action="order" data-seller="' + esc(r.sid) + '" data-item="' + esc(it.id) + '"' + (sold ? " disabled" : "") + '>' + (sold ? "Sold out" : "Order") + '</button>';
+    return '<article class="card' + (sold ? " sold" : "") + '">' +
+      '<div class="pic ' + esc(it.category) + '">' + produceArt(it.name, it.category) + '<span class="kind">' + esc((CAT[it.category] || CAT.vegetable).label) + '</span></div>' +
+      '<div class="card-body"><h3>' + esc(it.name) + '</h3>' +
+      '<p class="price"><strong class="num">' + inr(it.price) + '</strong> per kg</p>' +
+      '<p class="left num">' + (sold ? "Sold out" : kg(r.left) + " available") + '</p>' +
+      '<p class="who-line">' + esc(p.name || "A farmer") + (p.area ? " · " + esc(p.area) : "") + '</p>' +
+      (it.note ? '<p class="note-text">' + esc(it.note) + '</p>' : "") +
+      action + '</div></article>';
+  }).join("");
+}
+
+/* ---------- Sell ---------- */
+function fillNames(){
+  var cat = ($("input[name=cat]:checked") || {}).value || "vegetable";
+  $("#nameList").innerHTML = NAMES[cat].map(function(n){ return '<option value="' + esc(n) + '"></option>'; }).join("");
+  updatePreview();
+}
+function renderVegCatalog(){
+  var grid = $("#vegGrid");
+  if (!grid) return;
+  var cur = $("#f-name").value.trim().toLowerCase();
+  grid.innerHTML = VEG_CATALOG.map(function(v){
+    var active = cur && cur === v.name.toLowerCase();
+    return '<button type="button" class="veg-card' + (active ? " active" : "") + '" data-action="pickVeg" data-name="' + esc(v.name) + '" data-price="' + esc(v.price) + '">' +
+      '<div class="pic vegetable">' + produceArt(v.name, "vegetable") + '</div>' +
+      '<div class="veg-card-body"><span class="veg-card-name">' + esc(v.name) + '</span>' +
+      '<span class="veg-card-price"><strong class="num">' + inr(v.price) + '</strong> / kg</span></div></button>';
+  }).join("");
+}
+function renderSell(){
+  renderVegCatalog();
+  if (!S.fresh.stalls || !S.fresh.orders) { $("#myListings").innerHTML = '<p class="muted">Loading…</p>'; $("#incoming").innerHTML = '<p class="muted">Loading…</p>'; return; }
+  var st = S.stalls[S.uid] || {items: [], status: {}};
+  var items = (st.items || []).slice().sort(function(a, b){ return String(b.createdAt || "").localeCompare(String(a.createdAt || "")); });
+  $("#myListings").innerHTML = items.length ? items.map(function(it){
+    var r = reserved(S.uid, it.id), left = Math.max(0, round2(it.qty - r));
+    return '<div class="item">' + thumb(it.name, it.category) + '<div class="main"><h3>' + esc(it.name) + '<span class="pill ' + esc(it.category) + '">' + esc((CAT[it.category] || CAT.vegetable).label) + '</span></h3>' +
+      '<p class="price"><strong class="num">' + inr(it.price) + '</strong> per kg</p>' +
+      '<p class="meta num">' + kg(it.qty) + ' in stock · ' + kg(r) + ' on order · ' + kg(left) + ' left to sell</p>' +
+      (it.note ? '<p class="meta">' + esc(it.note) + '</p>' : "") + '</div>' +
+      '<div class="acts"><button class="btn ghost sm" type="button" data-write data-action="edit" data-item="' + esc(it.id) + '">Edit</button>' +
+      '<button class="btn warn sm" type="button" data-write data-action="remove" data-item="' + esc(it.id) + '">Remove</button></div></div>';
+  }).join("") : '<p class="muted">You have nothing listed. Fill in the form to add your first vegetables or rice.</p>';
+
+  var inc = allOrders().filter(function(o){ return o.sellerId === S.uid; }).sort(function(a, b){ return String(b.placedAt).localeCompare(String(a.placedAt)); });
+  $("#incoming").innerHTML = inc.length ? inc.map(function(o){
+    var s = effStatus(o), btns = "";
+    if (s === "placed") btns = '<button class="btn sm" type="button" data-write data-action="ostatus" data-id="' + esc(o.id) + '" data-status="accepted">Accept</button><button class="btn warn sm" type="button" data-write data-action="ostatus" data-id="' + esc(o.id) + '" data-status="declined">Decline</button>';
+    if (s === "accepted") btns = '<button class="btn sm" type="button" data-write data-action="ostatus" data-id="' + esc(o.id) + '" data-status="delivered">Mark delivered</button><button class="btn warn sm" type="button" data-write data-action="ostatus" data-id="' + esc(o.id) + '" data-status="declined">Cancel order</button>';
+    return '<div class="item">' + thumb(o.itemName, o.category) + '<div class="main"><h3>' + esc(o.itemName) + ' · ' + kg(o.qty) + '<span class="pill ' + s + '">' + s + '</span></h3>' +
+      '<p class="meta num"><span class="amount">' + inr(o.total) + '</span> on delivery · ' + when(o.placedAt) + '</p>' +
+      '<p class="meta">' + esc(o.buyerName) + ' · ' + esc(o.buyerPhone) + '</p>' +
+      '<p class="meta">' + esc(o.address) + '</p>' +
+      (o.note ? '<p class="meta">Note: ' + esc(o.note) + '</p>' : "") + '</div>' +
+      '<div class="acts">' + btns + '</div></div>';
+  }).join("") : '<p class="muted">No orders yet. They appear here as soon as a customer orders from you.</p>';
+}
+
+/* ---------- My orders ---------- */
+function renderOrders(){
+  var box = $("#myOrders");
+  if (!S.fresh.orders || !S.fresh.stalls) { box.innerHTML = '<p class="muted">Loading…</p>'; return; }
+  var mine = ((S.orders[S.uid] || {}).orders || []).slice().sort(function(a, b){ return String(b.placedAt).localeCompare(String(a.placedAt)); });
+  box.innerHTML = mine.length ? mine.map(function(o){
+    var s = effStatus(o), p = S.people[o.sellerId] || {};
+    var btn = s === "placed" ? '<button class="btn warn sm" type="button" data-write data-action="cancelOrder" data-id="' + esc(o.id) + '">Cancel order</button>' : "";
+    return '<div class="item">' + thumb(o.itemName, o.category) + '<div class="main"><h3>' + esc(o.itemName) + ' · ' + kg(o.qty) + '<span class="pill ' + s + '">' + s + '</span></h3>' +
+      '<p class="meta num">' + kg(o.qty) + ' at ' + inr(o.price) + ' / kg = <span class="amount">' + inr(o.total) + '</span>, pay on delivery</p>' +
+      '<p class="meta">From ' + esc(p.name || "a farmer") + (p.area ? " · " + esc(p.area) : "") + (p.phone ? " · " + esc(p.phone) : "") + '</p>' +
+      '<p class="meta">Deliver to ' + esc(o.address) + ' · ordered ' + when(o.placedAt) + '</p></div>' +
+      '<div class="acts">' + btn + '</div></div>';
+  }).join("") : '<p class="muted">You have not ordered anything yet. Browse the Buy tab to find vegetables and rice.</p>';
+}
+
+/* ---------- Writes ---------- */
+var chain = Promise.resolve();
+function onWriteError(e){
+  console.error(e);
+  toast(e && e.code === "invalid_argument" ? "You need Contributor access to change this market. Ask the owner to share it that way." : "Couldn't save that. Check your connection and try again.");
+}
+function queue(fn){ chain = chain.then(fn).catch(onWriteError); return chain; }
+
+function saveStall(mut){
+  if (!S.fresh.stalls) { toast("Still loading. Try again in a moment."); return Promise.resolve(); }
+  return queue(function(){
+    var cur = S.stalls[S.uid] || {};
+    var next = { items: JSON.parse(JSON.stringify(cur.items || [])), status: JSON.parse(JSON.stringify(cur.status || {})) };
+    mut(next);
+    next.updatedAt = new Date().toISOString();
+    return S.db.doc("stalls/" + S.uid).set(next);
+  });
+}
+function saveOrders(mut){
+  if (!S.fresh.orders) { toast("Still loading. Try again in a moment."); return Promise.resolve(); }
+  return queue(function(){
+    var cur = S.orders[S.uid] || {};
+    var next = { orders: JSON.parse(JSON.stringify(cur.orders || [])) };
+    mut(next);
+    return S.db.doc("orders/" + S.uid).set(next);
+  });
+}
+
+/* ---------- Forms ---------- */
+function resetListForm(){
+  S.editing = null;
+  $("#listForm").reset();
+  $("#listHead").textContent = "List produce";
+  $("#listSubmit").textContent = "Add listing";
+  $("#listCancel").hidden = true;
+  showErr("#f-err", "");
+  fillNames();
+}
+function startEdit(id){
+  var it = findItem(S.uid, id); if (!it) return;
+  S.editing = id;
+  $$("input[name=cat]").forEach(function(r){ r.checked = r.value === it.category; });
+  fillNames();
+  $("#f-name").value = it.name; updatePreview(); $("#f-price").value = it.price; $("#f-qty").value = it.qty; $("#f-note").value = it.note || "";
+  $("#listHead").textContent = "Edit listing";
+  $("#listSubmit").textContent = "Save changes";
+  $("#listCancel").hidden = false;
+  showErr("#f-err", "");
+  $("#f-name").focus();
+  $("#listForm").scrollIntoView({behavior: "smooth", block: "nearest"});
+}
+
+function openSheet(sid, itemId){
+  var it = findItem(sid, itemId); if (!it) return;
+  var left = avail(sid, it);
+  if (left < 0.5) { toast("That one just sold out."); return; }
+  S.target = { sid: sid, id: itemId };
+  $("#sheetTitle").textContent = it.name;
+  $("#sheetSub").textContent = inr(it.price) + " per kg · " + kg(left) + " available · from " + personName(sid);
+  $("#o-qty").max = left; $("#o-qty").value = Math.min(1, left);
+  $("#o-addr").value = store("mandi-addr") || "";
+  $("#o-note").value = "";
+  showErr("#o-err", "");
+  updateTotal();
+  $("#sheet").hidden = false;
+  $("#o-qty").focus();
+}
+function closeSheet(){ $("#sheet").hidden = true; S.target = null; }
+function updateTotal(){
+  var t = S.target; if (!t) return;
+  var it = findItem(t.sid, t.id); if (!it) return;
+  var q = parseFloat($("#o-qty").value);
+  $("#o-total").textContent = isFinite(q) && q > 0 ? inr(round2(q * it.price)) : "₹0";
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-action]"); if (!el) return;
+  var a = el.dataset.action;
+  if (a === "tab") { setTab(el.dataset.tab); }
+  else if (a === "filter") { S.filter = el.dataset.v; renderApp(); }
+  else if (a === "order") { openSheet(el.dataset.seller, el.dataset.item); }
+  else if (a === "closeSheet") { closeSheet(); }
+  else if (a === "profile") { S.profileOpen = true; route(); }
+  else if (a === "theme") { toggleTheme(); }
+  else if (a === "logout") { session("mandi-in", null); S.entered = false; S.profileOpen = false; route(); }
+  else if (a === "pickVeg") {
+    $$("input[name=cat]").forEach(function(r){ r.checked = r.value === "vegetable"; });
+    fillNames();
+    $("#f-name").value = el.dataset.name || "";
+    $("#f-price").value = el.dataset.price || "";
+    if (!$("#f-qty").value) $("#f-qty").value = "10";
+    updatePreview();
+    renderVegCatalog();
+    $("#listForm").scrollIntoView({behavior: "smooth", block: "nearest"});
+  }
+  else if (a === "edit") { startEdit(el.dataset.item); }
+  else if (a === "remove") {
+    if (!el.dataset.armed) {
+      el.dataset.armed = "1"; el.textContent = "Tap again to remove";
+      setTimeout(function(){ if (el.isConnected) { delete el.dataset.armed; el.textContent = "Remove"; } }, 3000);
+      return;
+    }
+    var id = el.dataset.item;
+    saveStall(function(n){ n.items = n.items.filter(function(i){ return i.id !== id; }); }).then(function(){ if (S.editing === id) resetListForm(); toast("Listing removed."); });
+  }
+  else if (a === "ostatus") {
+    var oid = el.dataset.id, status = el.dataset.status;
+    var order = allOrders().filter(function(o){ return o.id === oid; })[0]; if (!order) return;
+    saveStall(function(n){
+      n.status[oid] = status;
+      if (status === "delivered") {
+        n.items.forEach(function(i){ if (i.id === order.itemId) i.qty = Math.max(0, round2(i.qty - order.qty)); });
+      }
+    }).then(function(){ toast(status === "accepted" ? "Order accepted." : status === "delivered" ? "Marked as delivered. Stock updated." : "Order declined."); });
+  }
+  else if (a === "cancelOrder") {
+    var cid = el.dataset.id;
+    saveOrders(function(n){ n.orders.forEach(function(o){ if (o.id === cid) o.cancelled = true; }); }).then(function(){ toast("Order cancelled."); });
+  }
+});
+
+function setTab(t){
+  S.tab = t;
+  if (location.hash !== "#" + t) location.hash = t;
+  renderApp();
+}
+window.addEventListener("hashchange", function(){
+  var h = location.hash.replace("#", "");
+  if ((h === "buy" || h === "sell" || h === "orders") && h !== S.tab) { S.tab = h; if (!$("#app").hidden) renderApp(); }
+});
+document.addEventListener("keydown", function(e){ if (e.key === "Escape" && !$("#sheet").hidden) closeSheet(); });
+$("#sheet").addEventListener("click", function(e){ if (e.target === $("#sheet")) closeSheet(); });
+
+$("#q").addEventListener("input", function(e){ S.q = e.target.value; renderBuy(); });
+$("#sort").addEventListener("change", function(e){ S.sort = e.target.value; renderBuy(); });
+$$("input[name=cat]").forEach(function(r){ r.addEventListener("change", fillNames); });
+$("#f-name").addEventListener("input", function(){ updatePreview(); renderVegCatalog(); });
+$("#o-qty").addEventListener("input", updateTotal);
+$("#listCancel").addEventListener("click", resetListForm);
+$("#setupCancel").addEventListener("click", function(){ S.profileOpen = false; route(); });
+
+$("#loginBtn").addEventListener("click", function(){
+  S.entered = true; session("mandi-in", "1"); S.profileOpen = false; route();
+});
+
+$("#setupForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var name = $("#s-name").value.trim(), phone = $("#s-phone").value.trim(), area = $("#s-area").value.trim();
+  if (!name) return showErr("#s-err", "Enter your name or farm name.");
+  if (!/^[0-9+\s-]{10,16}$/.test(phone)) return showErr("#s-err", "Enter a phone number with at least 10 digits.");
+  if (!area) return showErr("#s-err", "Enter your village or area.");
+  showErr("#s-err", "");
+  var prev = me();
+  queue(function(){
+    return S.db.doc("people/" + S.uid).set({ name: name, phone: phone, area: area, createdAt: (prev && prev.createdAt) || new Date().toISOString(), updatedAt: new Date().toISOString() });
+  }).then(function(){ S.profileOpen = false; route(); toast("Profile saved."); });
+});
+
+$("#listForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var cat = ($("input[name=cat]:checked") || {}).value || "vegetable";
+  var name = $("#f-name").value.trim(), price = parseFloat($("#f-price").value), qty = parseFloat($("#f-qty").value), note = $("#f-note").value.trim();
+  if (!name) return showErr("#f-err", "Enter the name of the vegetable or rice.");
+  if (!isFinite(price) || price <= 0 || price > 100000) return showErr("#f-err", "Enter a price per kg above zero.");
+  if (!isFinite(qty) || qty < 0.5 || qty > 100000) return showErr("#f-err", "Enter the stock you have, at least 0.5 kg.");
+  showErr("#f-err", "");
+  var editing = S.editing;
+  saveStall(function(n){
+    if (editing) {
+      n.items.forEach(function(i){ if (i.id === editing) { i.category = cat; i.name = name; i.price = round2(price); i.qty = round2(qty); i.note = note; } });
+    } else {
+      n.items.push({ id: newId(), category: cat, name: name, price: round2(price), qty: round2(qty), note: note, createdAt: new Date().toISOString() });
+    }
+  }).then(function(){ resetListForm(); toast(editing ? "Listing updated." : "Listing added. Buyers can see it now."); });
+});
+
+$("#orderForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var t = S.target; if (!t) return;
+  var it = findItem(t.sid, t.id);
+  if (!it) { showErr("#o-err", "This listing was removed."); return; }
+  var left = avail(t.sid, it), q = round2(parseFloat($("#o-qty").value));
+  var addr = $("#o-addr").value.trim(), note = $("#o-note").value.trim(), profile = me();
+  if (!isFinite(q) || q < 0.5) return showErr("#o-err", "Order at least 0.5 kg.");
+  if (q > left) return showErr("#o-err", "Only " + kg(left) + " is left. Lower the quantity.");
+  if (addr.length < 8) return showErr("#o-err", "Enter a delivery address the seller can find.");
+  showErr("#o-err", "");
+  store("mandi-addr", addr);
+  var order = {
+    id: newId(), sellerId: t.sid, itemId: it.id, itemName: it.name, category: it.category,
+    price: it.price, qty: q, total: round2(q * it.price),
+    buyerName: profile.name, buyerPhone: profile.phone, address: addr, note: note,
+    placedAt: new Date().toISOString(), cancelled: false
+  };
+  closeSheet();
+  saveOrders(function(n){ n.orders.push(order); }).then(function(){ toast("Order placed. Pay " + inr(order.total) + " on delivery."); setTab("orders"); });
+});
+
+/* ---------- Data ---------- */
+function afterData(){
+  var ok = S.fresh.people && S.fresh.stalls && S.fresh.orders;
+  if (ok) { clearTimeout(S.timer); $("#netNote").hidden = true; }
+  route();
+}
+function snapshotMap(snap){ var m = {}; snap.docs.forEach(function(d){ m[d.id] = d.data(); }); return m; }
+
+function createLocalDb(){
+  var KEY = "farm2door-local-db-v1";
+  var data = null;
+  try { data = JSON.parse(store(KEY) || "null"); } catch(e){ data = null; }
+  if (!data || !data.people || !data.stalls || !data.orders) {
+    var now = new Date().toISOString();
+    var stalls = {
+      "farmer-1": { items: [], status: {}, updatedAt: now },
+      "farmer-2": { items: [], status: {}, updatedAt: now },
+      "farmer-3": { items: [], status: {}, updatedAt: now }
+    };
+    VEG_CATALOG.forEach(function(v, idx){
+      stalls[v.seller].items.push({
+        id: "veg-" + (idx + 1), category: "vegetable", name: v.name,
+        price: v.price, qty: v.qty, note: v.note, createdAt: now
+      });
+    });
+    stalls["farmer-1"].items.push({ id: "rice-1", category: "rice", name: "Sona Masoori", price: 58, qty: 50, note: "Aged 12 months", createdAt: now });
+    stalls["farmer-2"].items.push({ id: "rice-2", category: "rice", name: "Basmati", price: 110, qty: 30, note: "Long grain aromatic", createdAt: now });
+    data = {
+      people: {
+        "farmer-1": { name: "Ramesh Farms", phone: "9876543210", area: "Kothapet" },
+        "farmer-2": { name: "Lakshmi Organic", phone: "9876543211", area: "Medchal" },
+        "farmer-3": { name: "Kisan Fresh", phone: "9876543212", area: "Shamshabad" }
+      },
+      stalls: stalls,
+      orders: {}
+    };
+    store(KEY, JSON.stringify(data));
+  }
+  var listeners = { people: [], stalls: [], orders: [] };
+  function emit(col){
+    var snap = {
+      metadata: { fromCache: false },
+      docs: Object.keys(data[col] || {}).map(function(id){ return { id: id, data: function(){ return data[col][id]; } }; })
+    };
+    (listeners[col] || []).forEach(function(cb){ cb(snap); });
+  }
+  return {
+    collection: function(col){
+      return {
+        onSnapshot: function(cb){
+          if (!listeners[col]) listeners[col] = [];
+          listeners[col].push(cb);
+          setTimeout(function(){ emit(col); }, 0);
+        }
+      };
+    },
+    doc: function(path){
+      var parts = path.split("/"), col = parts[0], id = parts[1];
+      return {
+        set: function(val){
+          if (!data[col]) data[col] = {};
+          data[col][id] = val;
+          store(KEY, JSON.stringify(data));
+          emit(col);
+          return Promise.resolve();
+        }
+      };
+    }
+  };
+}
+
+function connect(){
+  var use = function(n){ return window.claude && window.claude.use ? window.claude.use(n).catch(function(){ return null; }) : Promise.resolve(null); };
+  Promise.all([use("db"), use("user")]).then(function(r){
+    var db = r[0], user = r[1];
+    if (!db || !user) {
+      db = createLocalDb();
+      user = { id: function(){ return Promise.resolve("local-user"); }, can: function(){ return Promise.resolve(true); } };
+    }
+    return Promise.all([user.id(), user.can("data.write")]).then(function(x){
+      if (!x[0]) { renderLogin(); return; }
+      S.db = db; S.uid = x[0]; S.canWrite = x[1];
+      var fail = function(){ $("#netNote").hidden = false; };
+      db.collection("people").onSnapshot(function(s){ S.people = snapshotMap(s); S.fresh.people = !s.metadata.fromCache; afterData(); }, fail);
+      db.collection("stalls").onSnapshot(function(s){ S.stalls = snapshotMap(s); S.fresh.stalls = !s.metadata.fromCache; afterData(); }, fail);
+      db.collection("orders").onSnapshot(function(s){ S.orders = snapshotMap(s); S.fresh.orders = !s.metadata.fromCache; afterData(); }, fail);
+      S.timer = setTimeout(function(){ if (!(S.fresh.people && S.fresh.stalls && S.fresh.orders)) $("#netNote").hidden = false; }, 10000);
+      route();
+    });
+  });
+}
+
+function currentTheme(){
+  var saved = store("farm2door-theme");
+  if (saved === "dark" || saved === "light") return saved;
+  return (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+}
+function applyTheme(t){
+  document.documentElement.setAttribute("data-theme", t);
+  store("farm2door-theme", t);
+  var btn = $("#themeBtn");
+  if (!btn) return;
+  var isDark = t === "dark";
+  btn.setAttribute("aria-label", isDark ? "Switch to white mode" : "Switch to dark mode");
+  btn.innerHTML = isDark
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>Light</span>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span>Dark</span>';
+}
+function toggleTheme(){
+  applyTheme(currentTheme() === "dark" ? "light" : "dark");
+}
+
+(function init(){
+  applyTheme(currentTheme());
+  var h = location.hash.replace("#", "");
+  if (h === "sell" || h === "orders" || h === "buy") S.tab = h;
+  fillNames();
+  renderLogin();
+  connect();
+})();
+})();
+</script>
+
+</body>
+</html>
